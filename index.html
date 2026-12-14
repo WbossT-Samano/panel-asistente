@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel del asistente · GaSaZu</title>
+<style>
+  :root{--m:#6b3fa0;--m2:#f1ebf8;--txt:#1d1b20;--gris:#6b6770;--borde:#e6e2ea;--fondo:#f7f5f9;--ok:#1e7a3c;--okf:#e3f5e8;--rojo:#b3261e;--rojof:#fdeceb;--amar:#8a6100;--amarf:#fff4d6}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fondo);color:var(--txt);font-size:15px}
+  button{font:inherit;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;background:var(--m);color:#fff}
+  button.sec{background:#fff;color:var(--txt);border:1px solid var(--borde)}
+  button.peligro{background:#fff;color:var(--rojo);border:1px solid #efc4c1}
+  button:disabled{opacity:.5;cursor:default}
+  input,textarea,select{font:inherit;padding:9px 11px;border:1px solid var(--borde);border-radius:8px;background:#fff;width:100%}
+  .oculto{display:none!important}
+  /* Login */
+  #login{min-height:100vh;display:grid;place-items:center;padding:20px}
+  .caja{background:#fff;border:1px solid var(--borde);border-radius:16px;padding:28px;width:100%;max-width:380px;display:grid;gap:14px}
+  .caja h1{margin:0;font-size:20px}.caja p{margin:0;color:var(--gris);font-size:14px}
+  .err{color:var(--rojo);font-size:14px;min-height:1em}
+  /* App */
+  header{background:#fff;border-bottom:1px solid var(--borde);padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0}
+  header .sub{color:var(--gris);font-size:13px}
+  header .der{margin-left:auto;display:flex;gap:8px;align-items:center}
+  nav{display:flex;gap:4px;padding:10px 20px 0;max-width:1150px;margin:auto;flex-wrap:wrap}
+  nav button{background:transparent;color:var(--gris);border-radius:8px 8px 0 0;padding:10px 14px}
+  nav button.activo{background:#fff;color:var(--m);font-weight:600;border:1px solid var(--borde);border-bottom-color:#fff}
+  .badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:99px;background:var(--rojo);color:#fff;font-size:12px;margin-left:4px}
+  main{max-width:1150px;margin:0 auto 40px;padding:0 20px}
+  .panel{background:#fff;border:1px solid var(--borde);border-radius:0 12px 12px 12px;padding:18px}
+  .barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .barra .grow{flex:1}
+  .barra select,.barra input{width:auto}
+  .tarjetas{display:grid;gap:10px}
+  .t{border:1px solid var(--borde);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+  .t.urgente{border-color:#ecb3ae;background:var(--rojof)}
+  .t .fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .t .titulo{font-weight:600}
+  .t small,.gris{color:var(--gris);font-size:13px}
+  .pill{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--m2);color:var(--m);white-space:nowrap}
+  .pill.ok{background:var(--okf);color:var(--ok)}.pill.rojo{background:var(--rojof);color:var(--rojo)}.pill.amar{background:var(--amarf);color:var(--amar)}
+  .vacio{color:var(--gris);padding:20px 0;text-align:center}
+  /* Conversaciones */
+  .conv{display:grid;grid-template-columns:320px 1fr;gap:14px;min-height:560px}
+  .solo-movil{display:none}
+  @media(max-width:820px){.solo-movil{display:inline-block}.conv{grid-template-columns:1fr}.conv.abierta .lista-c{display:none}.conv:not(.abierta) .hilo{display:none}}
+  .lista-c{border:1px solid var(--borde);border-radius:12px;overflow:auto;max-height:640px}
+  .c{padding:10px 12px;border-bottom:1px solid var(--borde);cursor:pointer;display:grid;gap:2px}
+  .c:hover,.c.sel{background:var(--m2)}
+  .c .fila{display:flex;justify-content:space-between;gap:8px}
+  .hilo{border:1px solid var(--borde);border-radius:12px;display:flex;flex-direction:column;max-height:640px}
+  .hilo .cab{padding:10px 14px;border-bottom:1px solid var(--borde);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .msgs{flex:1;overflow:auto;padding:14px;background:#efeae2;display:flex;flex-direction:column;gap:6px;min-height:300px}
+  .b{max-width:80%;padding:7px 10px;border-radius:9px;font-size:14px;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px .5px #0002}
+  .b.paciente{align-self:flex-start;background:#fff}
+  .b.asistente{align-self:flex-end;background:#d9fdd3}
+  .b.equipo{align-self:flex-end;background:#d6e6ff}
+  .b .meta{display:block;font-size:11px;color:var(--gris);margin-top:3px;text-align:right}
+  .resp{display:flex;gap:8px;padding:10px;border-top:1px solid var(--borde)}
+  .resp textarea{resize:vertical;min-height:42px;height:42px}
+  /* Reporte */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:18px}
+  .kpi{border:1px solid var(--borde);border-radius:12px;padding:14px}
+  .kpi b{display:block;font-size:26px}
+  .kpi span{color:var(--gris);font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px;border-bottom:1px solid var(--borde)}
+  th{color:var(--gris);font-weight:500}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d1b20;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;z-index:20}
+  dialog{border:1px solid var(--borde);border-radius:14px;padding:20px;max-width:380px;width:92vw}
+  dialog::backdrop{background:#0006}
+  dialog .acciones{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  @media print{header,nav,.barra button,.no-print{display:none!important}.panel{border:0}body{background:#fff}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="login" class="oculto">
+  <form class="caja" id="fLogin">
+    <h1>Panel del asistente</h1>
+    <p>Entra con el correo y la contraseña que te dio GaSaZu.</p>
+    <input id="email" type="email" placeholder="Correo" autocomplete="username" required>
+    <input id="pass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <button id="btnEntrar">Entrar</button>
+    <div class="err" id="errLogin"></div>
+    <button type="button" class="sec" id="btnOlvide">Olvidé mi contraseña</button>
+  </form>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="app" class="oculto">
+  <header>
+    <div><h1 id="hClinica">Panel</h1><div class="sub">Asistente de WhatsApp · GaSaZu</div></div>
+    <div class="der">
+      <select id="selClinica" class="oculto" style="width:auto"></select>
+      <span class="gris" id="hUsuario"></span>
+      <button class="sec" id="btnSalir">Salir</button>
+    </div>
+  </header>
+  <nav id="tabs">
+    <button data-tab="avisos" class="activo">Avisos<span class="badge oculto" id="bAvisos"></span></button>
+    <button data-tab="citas">Citas<span class="badge oculto" id="bCitas"></span></button>
+    <button data-tab="conversaciones">Conversaciones</button>
+    <button data-tab="reporte">Reporte</button>
+  </nav>
+  <main>
+    <!-- Avisos -->
+    <div class="panel" id="tab-avisos">
+      <div class="barra">
+        <select id="fAvisos"><option value="pendientes">Pendientes</option><option value="todos">Todos</option></select>
+        <span class="grow"></span>
+        <span class="gris" id="actAvisos"></span>
+      </div>
+      <div class="tarjetas" id="listaAvisos"></div>
+    </div>
+    <!-- Citas -->
+    <div class="panel oculto" id="tab-citas">
+      <div class="barra">
+        <select id="fCitas">
+          <option value="pendiente">Por confirmar</option>
+          <option value="confirmada">Confirmadas</option>
+          <option value="todas">Todas</option>
+        </select>
+      </div>
+      <div class="tarjetas" id="listaCitas"></div>
+    </div>
+    <!-- Conversaciones -->
+    <div class="panel oculto" id="tab-conversaciones">
+      <div class="barra">
+        <input id="buscar" class="grow" placeholder="Buscar por nombre o número">
+        <label class="gris" style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="verSim" style="width:auto"> Ver pruebas del simulador</label>
+      </div>
+      <div class="conv" id="conv">
+        <div class="lista-c" id="listaConv"></div>
+        <div class="hilo" id="hilo"><div class="vacio">Elige una conversación.</div></div>
+      </div>
+    </div>
+    <!-- Reporte -->
+    <div class="panel oculto" id="tab-reporte">
+      <div class="barra">
+        <input type="month" id="mes">
+        <span class="grow"></span>
+        <button class="sec" id="btnImprimir">Imprimir o guardar PDF</button>
+      </div>
+      <h2 style="margin:0 0 12px;font-size:18px" id="tituloReporte"></h2>
+      <div class="kpis" id="kpis"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px">
+        <div><h3 style="font-size:15px">Servicios más solicitados</h3><table id="tServicios"></table></div>
+        <div><h3 style="font-size:15px">Avisos al equipo por tipo</h3><table id="tAvisos"></table></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<dialog id="dlgConfirmar">
+  <form method="dialog">
+    <h3 style="margin:0 0 6px">Confirmar cita</h3>
+    <p class="gris" id="dlgQuien" style="margin:0 0 12px"></p>
+    <label class="gris">Fecha y hora de la cita<input type="datetime-local" id="dlgFecha" required></label>
+    <p class="gris" style="font-size:13px">La paciente recibe la confirmación por WhatsApp y un recordatorio 24 horas antes.</p>
+    <div class="acciones"><button value="cancel" class="sec" formnovalidate>Cancelar</button><button value="ok" id="dlgOk">Confirmar</button></div>
+  </form>
+</dialog>
+
+<script type="module">
+// =====================================================================
+// CONFIGURACIÓN: pega aquí los datos de tu proyecto de Supabase
+// (Project Settings → API). La "anon / publishable key" es pública:
+// la seguridad la dan las reglas RLS de la base de datos.
+// =====================================================================
+const SUPABASE_URL = "https://jttdlsmemnuldbcgtoqo.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_oRnBimUgpzkaDpFyUSfQaA_JCpKtMb4";
+const FUNCION = SUPABASE_URL + "/functions/v1/whatsapp-webhook";
+// =====================================================================
+
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+const ZONA = "America/Mexico_City";
+
+let clinicaId = null;
+let contactoAbierto = null;
+let contactosCache = [];
+
+// ---------- utilidades ----------
+function el(tag, attrs = {}, ...hijos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const h of hijos.flat()) if (h != null && h !== false) e.append(h instanceof Node ? h : String(h));
+  return e;
+}
+const fecha = (iso, opts = { dateStyle: "medium", timeStyle: "short" }) =>
+  iso ? new Intl.DateTimeFormat("es-MX", { timeZone: ZONA, ...opts }).format(new Date(iso)) : "";
+const nombreDe = (c) => c?.nombre || c?.nombre_perfil || (c?.wa_id ? "+" + c.wa_id : "Paciente");
+function toast(msg, ms = 3500) {
+  const t = el("div", { class: "toast" }, msg); document.body.append(t); setTimeout(() => t.remove(), ms);
+}
+async function llamarFuncion(body) {
+  const { data: { session } } = await sb.auth.getSession();
+  const res = await fetch(FUNCION + "?modo=panel", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + session?.access_token },
+    body: JSON.stringify(body),
+  });
+  const r = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(r.error || "Error " + res.status);
+  return r;
+}
+
+// ---------- sesión ----------
+async function iniciar() {
+  if (SUPABASE_ANON_KEY.startsWith("PEGA_AQUI")) {
+    document.body.innerHTML = '<p style="padding:30px;font-family:system-ui">Falta configurar la <b>anon key</b> de Supabase en el archivo index.html (línea SUPABASE_ANON_KEY).</p>';
+    return;
+  }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return mostrarLogin();
+  await mostrarApp(session.user);
+}
+function mostrarLogin() { $("app").classList.add("oculto"); $("login").classList.remove("oculto"); }
+
+$("fLogin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("btnEntrar").disabled = true; $("errLogin").textContent = "";
+  const { data, error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
+  $("btnEntrar").disabled = false;
+  if (error) { $("errLogin").textContent = "Correo o contraseña incorrectos."; return; }
+  await mostrarApp(data.user);
+});
+$("btnOlvide").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  if (!email) { $("errLogin").textContent = "Escribe tu correo primero."; return; }
+  await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split("#")[0] });
+  $("errLogin").textContent = "Si el correo existe, te llegará un enlace para cambiar la contraseña.";
+});
+$("btnSalir").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+
+// Enlace de recuperación de contraseña
+sb.auth.onAuthStateChange(async (evento) => {
+  if (evento === "PASSWORD_RECOVERY") {
+    const nueva = prompt("Escribe tu nueva contraseña (mínimo 8 caracteres):");
+    if (nueva && nueva.length >= 8) {
+      const { error } = await sb.auth.updateUser({ password: nueva });
+      toast(error ? "No se pudo cambiar la contraseña." : "Contraseña actualizada.");
+    }
+  }
+});
+
+async function mostrarApp(user) {
+  $("login").classList.add("oculto"); $("app").classList.remove("oculto");
+  $("hUsuario").textContent = user.email;
+  const { data: clinicas, error } = await sb.from("clinicas").select("id, nombre, plan").order("nombre");
+  if (error || !clinicas?.length) {
+    $("app").querySelector("main").innerHTML = '<div class="panel vacio">Tu usuario todavía no tiene una clínica asignada. Avísale a GaSaZu.</div>';
+    return;
+  }
+  if (clinicas.length > 1) {
+    const s = $("selClinica"); s.classList.remove("oculto");
+    clinicas.forEach((c) => s.append(el("option", { value: c.id }, c.nombre)));
+    s.addEventListener("change", () => { elegirClinica(clinicas.find((c) => c.id === s.value)); });
+  }
+  elegirClinica(clinicas[0]);
+  setInterval(() => refrescar(false), 30000);
+}
+function elegirClinica(c) {
+  clinicaId = c.id; contactoAbierto = null;
+  $("hClinica").textContent = c.nombre;
+  document.title = "Panel · " + c.nombre;
+  refrescar(true);
+}
+
+// ---------- pestañas ----------
+let tabActual = "avisos";
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  tabActual = b.dataset.tab;
+  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("activo", x === b));
+  for (const t of ["avisos", "citas", "conversaciones", "reporte"]) $("tab-" + t).classList.toggle("oculto", t !== tabActual);
+  refrescar(true);
+});
+async function refrescar(todo) {
+  if (!clinicaId) return;
+  await contarPendientes();
+  if (tabActual === "avisos") await cargarAvisos();
+  if (tabActual === "citas") await cargarCitas();
+  if (tabActual === "conversaciones") { await cargarConversaciones(); if (contactoAbierto) await abrirConversacion(contactoAbierto, false); }
+  if (tabActual === "reporte" && todo) await cargarReporte();
+}
+async function contarPendientes() {
+  const [a, c] = await Promise.all([
+    sb.from("avisos").select("id", { count: "exact", head: true }).eq("clinica_id", clinicaId).eq("atendido", false),
+    sb.from("solicitudes_cita").select("id", { count: "exact", head: true }).eq("clinica_id", clinicaId).eq("estado", "pendiente"),
+  ]);
+  for (const [id, n] of [["bAvisos", a.count], ["bCitas", c.count]]) {
+    $(id).textContent = n || ""; $(id).classList.toggle("oculto", !n);
+  }
+}
+
+// ---------- avisos ----------
+$("fAvisos").addEventListener("change", cargarAvisos);
+const ETQ = { urgente: ["🚨 Urgente", "rojo"], cita: ["📅 Cita", ""], queja: ["⚠️ Queja", "amar"], humano: ["💬 Pasar a persona", ""], otro: ["Aviso", ""] };
+async function cargarAvisos() {
+  let q = sb.from("avisos").select("*, contactos(id, nombre, nombre_perfil, wa_id)")
+    .eq("clinica_id", clinicaId).order("creado_en", { ascending: false }).limit(100);
+  if ($("fAvisos").value === "pendientes") q = q.eq("atendido", false);
+  const { data, error } = await q;
+  const cont = $("listaAvisos"); cont.innerHTML = "";
+  $("actAvisos").textContent = "Actualizado " + fecha(new Date().toISOString(), { timeStyle: "short" });
+  if (error) { cont.append(el("div", { class: "vacio" }, "No se pudieron cargar los avisos.")); return; }
+  if (!data.length) { cont.append(el("div", { class: "vacio" }, "No hay avisos pendientes. 🎉")); return; }
+  for (const a of data) {
+    const [txt, cls] = ETQ[a.tipo] ?? [a.tipo, ""];
+    cont.append(el("div", { class: "t" + (a.tipo === "urgente" && !a.atendido ? " urgente" : "") },
+      el("div", { class: "fila" }, el("span", { class: "pill " + cls }, txt), el("span", { class: "titulo" }, a.motivo),
+        a.atendido ? el("span", { class: "pill ok" }, "Atendido") : null),
+      a.resumen ? el("div", {}, a.resumen) : null,
+      el("div", { class: "fila" },
+        el("small", {}, nombreDe(a.contactos) + " · " + fecha(a.creado_en)),
+        el("span", { style: "flex:1" }),
+        a.contactos ? el("button", { class: "sec", onclick: () => irAConversacion(a.contactos.id) }, "Ver conversación") : null,
+        !a.atendido ? el("button", { onclick: async (e) => {
+          e.target.disabled = true;
+          await sb.from("avisos").update({ atendido: true }).eq("id", a.id);
+          refrescar(false);
+        } }, "Marcar atendido") : null)));
+  }
+}
+
+// ---------- citas ----------
+$("fCitas").addEventListener("change", cargarCitas);
+const ESTADOS = { pendiente: ["Por confirmar", "amar"], confirmada: ["Confirmada", "ok"], reprogramada: ["Reprogramada", ""], cancelada: ["Cancelada", "rojo"], asistio: ["Asistió", "ok"], no_asistio: ["No asistió", "rojo"] };
+async function cargarCitas() {
+  const f = $("fCitas").value;
+  let q = sb.from("solicitudes_cita").select("*, contactos(id, wa_id, nombre_perfil)").eq("clinica_id", clinicaId);
+  if (f === "pendiente") q = q.eq("estado", "pendiente").order("creado_en", { ascending: true });
+  else if (f === "confirmada") q = q.eq("estado", "confirmada").order("fecha_cita", { ascending: true });
+  else q = q.order("creado_en", { ascending: false }).limit(200);
+  const { data, error } = await q;
+  const cont = $("listaCitas"); cont.innerHTML = "";
+  if (error) { cont.append(el("div", { class: "vacio" }, "No se pudieron cargar las citas.")); return; }
+  if (!data.length) { cont.append(el("div", { class: "vacio" }, f === "pendiente" ? "No hay solicitudes por confirmar." : "Sin citas.")); return; }
+  for (const s of data) {
+    const [txt, cls] = ESTADOS[s.estado] ?? [s.estado, ""];
+    const pref = [s.edad != null && s.edad + " años", s.fecha_preferida && "Prefiere: " + s.fecha_preferida, s.horario_preferido, s.primera_vez == null ? null : (s.primera_vez ? "Primera vez" : "Subsecuente")].filter(Boolean).join(" · ");
+    const acciones = el("div", { class: "fila" });
+    if (s.estado === "pendiente") {
+      acciones.append(el("button", { onclick: () => confirmarCita(s) }, "Confirmar fecha y hora"));
+      acciones.append(el("button", { class: "peligro", onclick: () => cambiarEstado(s, "cancelada") }, "Cancelar"));
+    } else if (s.estado === "confirmada") {
+      acciones.append(el("button", { class: "sec", onclick: () => confirmarCita(s) }, "Cambiar fecha"));
+      acciones.append(el("button", { class: "sec", onclick: () => cambiarEstado(s, "asistio") }, "Asistió"));
+      acciones.append(el("button", { class: "sec", onclick: () => cambiarEstado(s, "no_asistio") }, "No asistió"));
+      acciones.append(el("button", { class: "peligro", onclick: () => cambiarEstado(s, "cancelada") }, "Cancelar"));
+    }
+    if (s.contactos) acciones.append(el("button", { class: "sec", onclick: () => irAConversacion(s.contactos.id) }, "Ver conversación"));
+    cont.append(el("div", { class: "t" },
+      el("div", { class: "fila" }, el("span", { class: "titulo" }, s.nombre), el("span", { class: "pill " + cls }, txt),
+        s.fecha_cita ? el("span", { class: "pill" }, "📅 " + fecha(s.fecha_cita, { dateStyle: "full", timeStyle: "short" })) : null),
+      el("div", {}, s.servicio || "Servicio sin especificar"),
+      pref ? el("small", {}, pref) : null,
+      el("small", {}, "Tel. " + (s.telefono || s.contactos?.wa_id || "—") + " · Solicitada " + fecha(s.creado_en) + (s.notas ? " · " + s.notas : "")),
+      acciones));
+  }
+}
+function confirmarCita(s) {
+  const d = $("dlgConfirmar");
+  $("dlgQuien").textContent = s.nombre + " · " + (s.servicio || "");
+  $("dlgFecha").value = "";
+  d.showModal();
+  d.onclose = async () => {
+    if (d.returnValue !== "ok" || !$("dlgFecha").value) return;
+    // El valor es hora local del navegador (Querétaro)
+    const iso = new Date($("dlgFecha").value).toISOString();
+    try {
+      const r = await llamarFuncion({ accion: "confirmar_cita", solicitud_id: s.id, fecha_cita: iso });
+      toast(r.nota || "Cita confirmada.", 5000);
+    } catch (e) { toast("No se pudo confirmar: " + e.message, 6000); }
+    refrescar(false);
+  };
+}
+async function cambiarEstado(s, estado) {
+  if (estado === "cancelada" && !confirm("¿Cancelar la cita de " + s.nombre + "? Esto no le avisa a la paciente; avísale por WhatsApp desde Conversaciones.")) return;
+  const { error } = await sb.from("solicitudes_cita").update({ estado }).eq("id", s.id);
+  toast(error ? "No se pudo actualizar." : "Actualizado.");
+  refrescar(false);
+}
+
+// ---------- conversaciones ----------
+$("buscar").addEventListener("input", pintarListaConv);
+$("verSim").addEventListener("change", cargarConversaciones);
+async function cargarConversaciones() {
+  let q = sb.from("contactos").select("*").eq("clinica_id", clinicaId)
+    .order("ultimo_mensaje_en", { ascending: false, nullsFirst: false }).limit(300);
+  if (!$("verSim").checked) q = q.not("wa_id", "like", "sim-%");
+  const { data } = await q;
+  contactosCache = data ?? [];
+  pintarListaConv();
+}
+function pintarListaConv() {
+  const f = $("buscar").value.trim().toLowerCase();
+  const cont = $("listaConv"); cont.innerHTML = "";
+  const lista = contactosCache.filter((c) => !f || nombreDe(c).toLowerCase().includes(f) || c.wa_id.includes(f));
+  if (!lista.length) { cont.append(el("div", { class: "vacio" }, "Sin conversaciones.")); return; }
+  for (const c of lista) {
+    cont.append(el("div", { class: "c" + (c.id === contactoAbierto ? " sel" : ""), onclick: () => abrirConversacion(c.id, true) },
+      el("div", { class: "fila" }, el("b", {}, nombreDe(c)), el("small", {}, fecha(c.ultimo_mensaje_en, { dateStyle: "short", timeStyle: "short" }))),
+      el("div", { class: "fila" }, el("small", {}, "+" + c.wa_id),
+        pausado(c) ? el("span", { class: "pill amar" }, "Bot en pausa") : null)));
+  }
+}
+const pausado = (c) => c.bot_pausado && (!c.bot_pausado_hasta || new Date(c.bot_pausado_hasta) > new Date());
+async function irAConversacion(id) {
+  document.querySelector('#tabs button[data-tab="conversaciones"]').click();
+  await cargarConversaciones();
+  await abrirConversacion(id, true);
+}
+async function abrirConversacion(id, scroll) {
+  contactoAbierto = id;
+  $("conv").classList.add("abierta");
+  pintarListaConv();
+  const [{ data: c }, { data: msgs }] = await Promise.all([
+    sb.from("contactos").select("*").eq("id", id).single(),
+    sb.from("mensajes").select("*").eq("contacto_id", id).order("creado_en", { ascending: true }).limit(500),
+  ]);
+  if (!c) return;
+  const hilo = $("hilo"); hilo.innerHTML = "";
+  const btnPausa = el("button", { class: "sec", onclick: async () => {
+    const pausar = !pausado(c);
+    await sb.from("contactos").update({ bot_pausado: pausar, bot_pausado_hasta: null }).eq("id", c.id);
+    toast(pausar ? "El asistente ya no le contestará a esta paciente." : "El asistente vuelve a contestar.");
+    abrirConversacion(c.id, false);
+  } }, pausado(c) ? "▶ Reanudar asistente" : "⏸ Pausar asistente");
+  hilo.append(el("div", { class: "cab" },
+    el("button", { class: "sec no-print solo-movil", style: "padding:6px 10px", onclick: () => { $("conv").classList.remove("abierta"); } }, "←"),
+    el("b", {}, nombreDe(c)), el("small", { class: "gris" }, "+" + c.wa_id),
+    c.consentimiento === true ? el("span", { class: "pill ok" }, "Aceptó aviso") : c.consentimiento === false ? el("span", { class: "pill rojo" }, "No aceptó aviso") : null,
+    pausado(c) ? el("span", { class: "pill amar" }, "Bot en pausa" + (c.bot_pausado_hasta ? " hasta " + fecha(c.bot_pausado_hasta, { timeStyle: "short" }) : "")) : null,
+    el("span", { style: "flex:1" }), btnPausa));
+  const caja = el("div", { class: "msgs" });
+  for (const m of msgs ?? []) {
+    const quien = { paciente: "Paciente", asistente: "Asistente", equipo: "Equipo" }[m.autor] ?? m.autor;
+    caja.append(el("div", { class: "b " + m.autor }, m.texto || "", el("span", { class: "meta" }, quien + " · " + fecha(m.creado_en, { dateStyle: "short", timeStyle: "short" }))));
+  }
+  hilo.append(caja);
+  const ta = el("textarea", { placeholder: "Escribe una respuesta como equipo…" });
+  const btn = el("button", { onclick: async () => {
+    const texto = ta.value.trim(); if (!texto) return;
+    btn.disabled = true;
+    try {
+      const r = await llamarFuncion({ accion: "responder", contacto_id: c.id, texto });
+      toast(r.nota || "Enviado. El asistente queda en pausa 12 h con esta paciente.", 5000);
+      ta.value = "";
+    } catch (e) { toast("No se pudo enviar: " + e.message, 6000); }
+    btn.disabled = false;
+    abrirConversacion(c.id, true);
+  } }, "Enviar");
+  hilo.append(el("div", { class: "resp no-print" }, ta, btn));
+  if (scroll) caja.scrollTop = caja.scrollHeight;
+}
+
+// ---------- reporte ----------
+const hoy = new Date();
+$("mes").value = hoy.getFullYear() + "-" + String(hoy.getMonth() + 1).padStart(2, "0");
+$("mes").addEventListener("change", cargarReporte);
+$("btnImprimir").addEventListener("click", () => window.print());
+async function cargarReporte() {
+  const [y, m] = $("mes").value.split("-").map(Number);
+  const desde = new Date(y, m - 1, 1).toISOString(), hasta = new Date(y, m, 1).toISOString();
+  $("tituloReporte").textContent = "Reporte de " + new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" }).format(new Date(y, m - 1, 1));
+  const cnt = (t, f) => { let q = sb.from(t).select("id", { count: "exact", head: true }).eq("clinica_id", clinicaId).gte("creado_en", desde).lt("creado_en", hasta); return f ? f(q) : q; };
+  const [entrantes, salientesBot, salientesEq, nuevos, citas, avisos] = await Promise.all([
+    cnt("mensajes", (q) => q.eq("direccion", "entrante")),
+    cnt("mensajes", (q) => q.eq("autor", "asistente")),
+    cnt("mensajes", (q) => q.eq("autor", "equipo")),
+    cnt("contactos", (q) => q.not("wa_id", "like", "sim-%")),
+    sb.from("solicitudes_cita").select("servicio, estado, contactos!inner(wa_id)").eq("clinica_id", clinicaId).gte("creado_en", desde).lt("creado_en", hasta).not("contactos.wa_id", "like", "sim-%").limit(2000),
+    sb.from("avisos").select("tipo").eq("clinica_id", clinicaId).gte("creado_en", desde).lt("creado_en", hasta).limit(5000),
+  ]);
+  const lc = citas.data ?? [];
+  const confirmadas = lc.filter((s) => ["confirmada", "asistio", "no_asistio", "reprogramada"].includes(s.estado)).length;
+  const asistio = lc.filter((s) => s.estado === "asistio").length;
+  const kp = $("kpis"); kp.innerHTML = "";
+  for (const [n, t] of [
+    [entrantes.count ?? 0, "mensajes de pacientes"],
+    [salientesBot.count ?? 0, "respuestas del asistente"],
+    [salientesEq.count ?? 0, "respuestas del equipo"],
+    [nuevos.count ?? 0, "pacientes nuevas que escribieron"],
+    [lc.length, "solicitudes de cita"],
+    [confirmadas, "citas confirmadas"],
+    [asistio, "pacientes que asistieron"],
+  ]) kp.append(el("div", { class: "kpi" }, el("b", {}, n.toLocaleString("es-MX")), el("span", {}, t)));
+
+  const porServ = {}; lc.forEach((s) => { const k = (s.servicio || "Sin especificar").trim(); porServ[k] = (porServ[k] || 0) + 1; });
+  const ts = $("tServicios"); ts.innerHTML = "";
+  ts.append(el("tr", {}, el("th", {}, "Servicio"), el("th", {}, "Solicitudes")));
+  const filasS = Object.entries(porServ).sort((a, b) => b[1] - a[1]);
+  if (!filasS.length) ts.append(el("tr", {}, el("td", { colspan: "2", class: "gris" }, "Sin solicitudes este mes.")));
+  filasS.slice(0, 10).forEach(([k, v]) => ts.append(el("tr", {}, el("td", {}, k), el("td", {}, v))));
+
+  const porTipo = {}; (avisos.data ?? []).forEach((a) => { porTipo[a.tipo] = (porTipo[a.tipo] || 0) + 1; });
+  const ta = $("tAvisos"); ta.innerHTML = "";
+  ta.append(el("tr", {}, el("th", {}, "Tipo"), el("th", {}, "Avisos")));
+  const filasA = Object.entries(porTipo).sort((a, b) => b[1] - a[1]);
+  if (!filasA.length) ta.append(el("tr", {}, el("td", { colspan: "2", class: "gris" }, "Sin avisos este mes.")));
+  filasA.forEach(([k, v]) => ta.append(el("tr", {}, el("td", {}, (ETQ[k] ?? [k])[0]), el("td", {}, v))));
+}
+
+iniciar();
+</script>
+</body>
+</html>
