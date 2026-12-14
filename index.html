@@ -384,7 +384,13 @@ function confirmarCita(s) {
   };
 }
 async function cambiarEstado(s, estado) {
-  if (estado === "cancelada" && !confirm("¿Cancelar la cita de " + s.nombre + "? Esto no le avisa a la paciente; avísale por WhatsApp desde Conversaciones.")) return;
+  if (estado === "cancelada" && !confirm("¿Cancelar la cita de " + s.nombre + "? Se quita de la agenda, pero no le avisa a la paciente; avísale por WhatsApp desde Conversaciones.")) return;
+  if (estado === "cancelada") {
+    try { const r = await llamarFuncion({ accion: "cancelar_cita", solicitud_id: s.id }); toast(r.nota || "Cancelada.", 5000); }
+    catch (e) { toast("No se pudo cancelar: " + e.message, 6000); }
+    refrescar(false);
+    return;
+  }
   const { error } = await sb.from("solicitudes_cita").update({ estado }).eq("id", s.id);
   toast(error ? "No se pudo actualizar." : "Actualizado.");
   refrescar(false);
