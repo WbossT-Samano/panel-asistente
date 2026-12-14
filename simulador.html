@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador · Asistente de WhatsApp GaSaZu</title>
+<style>
+  :root{--verde:#075e54;--verde2:#128c7e;--fondo:#efeae2;--burbuja:#d9fdd3;--gris:#667781;--borde:#e3e3e3;--morado:#6b3fa0}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f2f7;color:#111b21}
+  header{background:var(--morado);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:17px;margin:0;font-weight:600}
+  header .tag{background:rgba(255,255,255,.18);padding:3px 8px;border-radius:99px;font-size:12px}
+  main{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:20px;padding:20px;max-width:1200px;margin:auto}
+  @media(max-width:860px){main{grid-template-columns:1fr}}
+  .tarjeta{background:#fff;border:1px solid var(--borde);border-radius:14px;overflow:hidden;align-self:start}
+  .config{padding:14px 16px;display:grid;gap:10px}
+  .config label{font-size:12px;color:var(--gris);display:grid;gap:4px}
+  .config input{padding:8px 10px;border:1px solid var(--borde);border-radius:8px;font-size:14px}
+  .fila{display:flex;gap:8px;flex-wrap:wrap}
+  button{border:0;border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer;background:var(--verde2);color:#fff}
+  button.sec{background:#eef0f2;color:#111b21}
+  button:disabled{opacity:.5;cursor:default}
+  .tel{display:flex;flex-direction:column;height:640px}
+  .tel .top{background:var(--verde);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  .tel .avatar{width:34px;height:34px;border-radius:50%;background:#fff3;display:grid;place-items:center;font-weight:700}
+  .tel .top small{display:block;opacity:.8;font-size:12px}
+  #chat{flex:1;overflow:auto;background:var(--fondo);padding:14px;display:flex;flex-direction:column;gap:6px}
+  .b{max-width:82%;padding:7px 10px 18px;border-radius:9px;font-size:14px;line-height:1.35;position:relative;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px .5px #0002}
+  .b.yo{align-self:flex-end;background:var(--burbuja)}
+  .b.bot{align-self:flex-start;background:#fff}
+  .b.sis{align-self:center;background:#fff8c4;font-size:12px;padding:6px 10px;color:#54656f}
+  .b time{position:absolute;right:8px;bottom:3px;font-size:10px;color:var(--gris)}
+  .escribiendo{align-self:flex-start;background:#fff;border-radius:9px;padding:8px 12px;font-size:13px;color:var(--gris)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#f0f2f5;border-top:1px solid var(--borde)}
+  .chips button{background:#fff;color:#111b21;border:1px solid var(--borde);font-size:12px;padding:5px 9px;border-radius:99px}
+  form{display:flex;gap:8px;padding:10px;background:#f0f2f5}
+  form textarea{flex:1;resize:none;border:0;border-radius:20px;padding:10px 14px;font:inherit;font-size:14px;height:42px}
+  form button{border-radius:50%;width:42px;height:42px;padding:0;font-size:18px;background:var(--verde2)}
+  .lado{display:grid;gap:16px;align-content:start}
+  .lado h2{font-size:15px;margin:0;padding:12px 16px;border-bottom:1px solid var(--borde);display:flex;justify-content:space-between;align-items:center}
+  .lista{padding:8px 16px 14px;display:grid;gap:8px}
+  .item{border:1px solid var(--borde);border-radius:10px;padding:8px 10px;font-size:13px}
+  .item b{display:block;margin-bottom:2px}
+  .item small{color:var(--gris)}
+  .vacio{color:var(--gris);font-size:13px;padding:6px 0}
+  .pill{font-size:12px;padding:3px 8px;border-radius:99px;background:#eef0f2}
+  .pill.ok{background:#d9fdd3;color:#0b5d1e}.pill.no{background:#ffe1e1;color:#8a1c1c}
+  .urg{border-color:#e7a3a3;background:#fff4f4}
+  .nota{font-size:12px;color:var(--gris);padding:0 16px 14px;line-height:1.45}
+  .err{color:#a11;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulador del asistente de WhatsApp</h1>
+  <span class="tag">GaSaZu · pruebas sin WhatsApp</span>
+</header>
+
+<main>
+  <section class="tarjeta">
+    <div class="tel">
+      <div class="top"><div class="avatar">A&S</div><div><b id="nombreClinica">Amiga &amp; Salud</b><small>Asistente virtual · modo prueba</small></div></div>
+      <div id="chat"></div>
+      <div class="chips" id="chips">
+        <button type="button">Hola, ¿cuánto cuesta la consulta?</button>
+        <button type="button">¿Dónde están ubicados?</button>
+        <button type="button">Quiero agendar una cita</button>
+        <button type="button">Sí</button>
+        <button type="button">ACEPTO</button>
+        <button type="button">Tengo sangrado muy abundante y mucho dolor</button>
+        <button type="button">¿Qué me recomiendas tomar para el dolor?</button>
+        <button type="button">Quiero hablar con una persona</button>
+      </div>
+      <form id="f"><textarea id="t" placeholder="Escribe como si fueras paciente…" rows="1"></textarea><button id="enviar" title="Enviar">➤</button></form>
+    </div>
+  </section>
+
+  <section class="lado">
+    <div class="tarjeta">
+      <h2>Conexión</h2>
+      <div class="config">
+        <label>URL de la función
+          <input id="url" value="https://jttdlsmemnuldbcgtoqo.supabase.co/functions/v1/whatsapp-webhook">
+        </label>
+        <label>Token del simulador (el secret SIM_TOKEN de Supabase)
+          <input id="token" type="password" autocomplete="off" placeholder="Pega aquí tu SIM_TOKEN">
+        </label>
+        <label>ID de la clínica a probar (wa_phone_number_id)
+          <input id="pnid" value="simulador-amiga-salud">
+        </label>
+        <div class="fila">
+          <button type="button" class="sec" id="nueva">Nueva conversación</button>
+          <span class="pill" id="consent">Aviso de privacidad: pendiente</span>
+        </div>
+        <div id="estado" class="err"></div>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Lo que ve el equipo <span class="pill">avisos</span></h2>
+      <div class="lista" id="avisos"><div class="vacio">Sin avisos todavía. Prueba pedir una cita o preguntar algo clínico.</div></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>Solicitudes de cita</h2>
+      <div class="lista" id="citas"><div class="vacio">Sin solicitudes todavía.</div></div>
+      <p class="nota">Las conversaciones de prueba se guardan en Supabase con un número que empieza con <b>sim-</b> y nunca se envían por WhatsApp. Cada mensaje gasta un poco de crédito de Claude.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const chat = $("chat"), t = $("t"), enviar = $("enviar");
+  let ocupado = false;
+
+  // Guarda la configuración solo en este navegador
+  const guardar = (k, v) => { try { localStorage.setItem("gsz_sim_" + k, v); } catch {} };
+  const leer = (k) => { try { return localStorage.getItem("gsz_sim_" + k); } catch { return null; } };
+  for (const k of ["url", "token", "pnid"]) {
+    const v = leer(k); if (v) $(k).value = v;
+    $(k).addEventListener("change", () => guardar(k, $(k).value.trim()));
+  }
+
+  let waId = leer("waid") || nuevoId();
+  function nuevoId() { const id = "sim-" + Math.random().toString(36).slice(2, 10); guardar("waid", id); return id; }
+
+  const hora = () => new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+  function burbuja(texto, quien) {
+    const d = document.createElement("div");
+    d.className = "b " + quien;
+    d.textContent = texto;
+    if (quien !== "sis") { const tm = document.createElement("time"); tm.textContent = hora(); d.appendChild(tm); }
+    chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  }
+
+  function pintarLado(r) {
+    const c = $("consent");
+    if (r.consentimiento === true) { c.textContent = "Aviso de privacidad: ACEPTADO"; c.className = "pill ok"; }
+    else if (r.consentimiento === false) { c.textContent = "Aviso de privacidad: NO aceptado"; c.className = "pill no"; }
+    else { c.textContent = "Aviso de privacidad: pendiente"; c.className = "pill"; }
+
+    const av = $("avisos"); av.innerHTML = "";
+    if (!r.avisos?.length) av.innerHTML = '<div class="vacio">Sin avisos todavía.</div>';
+    for (const a of r.avisos ?? []) {
+      const d = document.createElement("div"); d.className = "item" + (a.tipo === "urgente" ? " urg" : "");
+      const etiqueta = { urgente: "🚨 Urgente", cita: "📅 Cita", queja: "⚠️ Queja", humano: "💬 Pasar a persona", otro: "Aviso" }[a.tipo] || a.tipo;
+      d.innerHTML = `<b></b><span></span><br><small></small>`;
+      d.querySelector("b").textContent = etiqueta + " · " + a.motivo;
+      d.querySelector("span").textContent = a.resumen || "";
+      d.querySelector("small").textContent = new Date(a.creado_en).toLocaleString("es-MX");
+      av.appendChild(d);
+    }
+    const ci = $("citas"); ci.innerHTML = "";
+    if (!r.citas?.length) ci.innerHTML = '<div class="vacio">Sin solicitudes todavía.</div>';
+    for (const s of r.citas ?? []) {
+      const d = document.createElement("div"); d.className = "item";
+      d.innerHTML = `<b></b><span></span><br><small></small>`;
+      d.querySelector("b").textContent = s.nombre + " · " + (s.servicio || "");
+      d.querySelector("span").textContent = [s.fecha_preferida, s.horario_preferido].filter(Boolean).join(" · ");
+      d.querySelector("small").textContent = "Estado: " + s.estado;
+      ci.appendChild(d);
+    }
+  }
+
+  async function mandar(texto) {
+    texto = (texto || "").trim();
+    if (!texto || ocupado) return;
+    const url = $("url").value.trim(), token = $("token").value.trim(), pnid = $("pnid").value.trim();
+    if (!token) { $("estado").textContent = "Falta el token del simulador."; $("token").focus(); return; }
+    $("estado").textContent = "";
+    ocupado = true; enviar.disabled = true; t.value = "";
+    burbuja(texto, "yo");
+    const esc = document.createElement("div"); esc.className = "escribiendo"; esc.textContent = "escribiendo…";
+    chat.appendChild(esc); chat.scrollTop = chat.scrollHeight;
+    try {
+      const res = await fetch(url + "?modo=simulador", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-sim-token": token },
+        body: JSON.stringify({ phone_number_id: pnid, wa_id: waId, texto }),
+      });
+      const r = await res.json().catch(() => ({}));
+      esc.remove();
+      if (!res.ok) { burbuja("Error: " + (r.error || res.status), "sis"); return; }
+      if (r.respuesta) burbuja(r.respuesta, "bot");
+      else if (r.pausado) burbuja("El asistente está en pausa con esta paciente (el equipo tomó la conversación).", "sis");
+      else burbuja("El asistente no contestó.", "sis");
+      pintarLado(r);
+    } catch (e) {
+      esc.remove();
+      burbuja("No hubo conexión con la función. Revisa la URL y que esté publicada.", "sis");
+    } finally {
+      ocupado = false; enviar.disabled = false; t.focus();
+    }
+  }
+
+  $("f").addEventListener("submit", (e) => { e.preventDefault(); mandar(t.value); });
+  t.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); mandar(t.value); } });
+  $("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) mandar(b.textContent); });
+  $("nueva").addEventListener("click", () => {
+    waId = nuevoId(); chat.innerHTML = "";
+    pintarLado({ consentimiento: null, avisos: [], citas: [] });
+    burbuja("Nueva conversación de prueba (" + waId + ")", "sis");
+  });
+
+  burbuja("Escribe como si fueras una paciente. Conversación de prueba: " + waId, "sis");
+})();
+</script>
+</body>
+</html>
